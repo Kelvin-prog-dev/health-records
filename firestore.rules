@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// Paste into Firebase console -> Firestore Database -> Rules, then Publish.
+// TEMPORARY (development): any signed-in user can read/write facility data.
+// Sprint 4 replaces this with per-facility staff accounts and roles.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /facilities/{facilityId}/patients/{docId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Clinical encounters are append-only: once written their content cannot change.
+    // (A retried upload of the same encounter may only touch updatedAt.)
+    match /facilities/{facilityId}/encounters/{docId} {
+      allow read, create: if request.auth != null;
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

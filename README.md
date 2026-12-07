@@ -1,56 +1,57 @@
-# Welcome to your Expo app 👋
+# Dispensary Records (Kirinyaga University project)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Offline-first health records for Level 2 dispensaries. React Native (Expo SDK 58) + TypeScript.
+Data is stored **on the phone first** (SQLite) and synced to **Firebase Firestore** when there is internet.
 
-## Get started
+## What it does
+| Screen | What staff do there |
+|---|---|
+| Setup (first launch) | Enter dispensary name, MFL code, and create the in-charge account with a PIN |
+| Login | Tap your name, enter your PIN. Locks after 5 min in the background; 5 wrong PINs = 30 s wait |
+| **Today** | Who is overdue, due today, and due in the next 7 days. Send an SMS reminder per patient. Pull down to sync |
+| Patients | Search by name, phone, village or card number. Register patients (duplicate check, age-only option) |
+| Patient record | Details, next visits, vaccine checklist with missed doses (under 5), visit history, record a visit |
+| Record visit | Outpatient, Immunization (KEPI schedule), Antenatal (8-contact schedule, EDD), TB follow-up. Next visit date is suggested and can be changed |
+| Reports | Monthly summary (MOH 705 / 710 / 711 style, TB), export as CSV to share or open in Excel |
+| More | Sync status, edits to review (conflicts), SMS language (English / Kiswahili), staff, lock |
 
-1. Install dependencies
+**Roles:** facility in-charge (everything + staff), nurse / clinical officer (record visits), records clerk
+(register, reminders, reports; cannot record clinical visits or see diagnoses).
 
-   ```bash
-   npm install
-   ```
+**SMS reminders** open the phone's SMS app with the message filled in, using the facility's airtime. No internet
+needed, no gateway account. The message only has the date and dispensary name, never a diagnosis.
 
-2. Start the app
+## Run it on your phone
+1. Install Node.js 20+ and Git on your PC, and **Expo Go** on your Android phone.
+2. In this folder: `npm install`, then `npx expo start`.
+3. Scan the QR code with Expo Go (same Wi-Fi; otherwise `npx expo start --tunnel`).
 
-   ```bash
-   npx expo start
-   ```
+## Connect Firebase (free Spark plan)
+1. https://console.firebase.google.com → Add project.
+2. Build → Firestore Database → Create database (production mode, `africa-south1` or nearest).
+3. Build → Authentication → Sign-in method → **Anonymous** → Enable.
+4. Project settings → Your apps → Web (`</>`) → register → copy the config.
+5. Copy `.env.example` to `.env`, paste the values, then restart with `npx expo start -c`.
+6. Firestore → Rules → paste `firestore.rules` → Publish.
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+## Checks
+```
+npm test            # schedules, dates, sync merge, migrations, due-list SQL
+npm run typecheck   # TypeScript
+npx expo lint       # lint
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Project layout
+```
+src/app/              screens (Expo Router): setup, login, (tabs)/index|patients|reports|more,
+                      patient/new, patient/[id], patient/[id]/edit, visit/new, staff, conflicts
+src/components/       due row, patient form, visit history text, sync status line
+src/db/               SQLite: schema + migrations, patients, encounters, due-list, reports, users, audit
+src/domain/           dates, clinical schedules (KEPI vaccines, ANC contacts, TB)
+src/sync/             hybrid logical clock, per-field merge, push/pull to Firestore, auto-sync
+src/sms/              reminder text (EN/SW) and sending
+src/ui/               design tokens (maroon/white), text, buttons, fields, layout, toast
+docs/design.md        design decisions
+tests/                npm test
+firestore.rules       Firestore security rules (encounters are append-only)
+```
